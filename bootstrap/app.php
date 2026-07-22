@@ -12,10 +12,11 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-    $middleware->validateCsrfTokens(except: [
-        'api/midtrans-callback', // 🔓 Bebaskan rute ini dari proteksi CSRF
-    ]);
-})
+        $middleware->validateCsrfTokens(except: [
+            'api/midtrans-callback', // 🔓 Bebaskan rute ini dari proteksi CSRF
+            'api/doku-callback',     // 🔓 Bebaskan rute ini dari proteksi CSRF DOKU
+        ]);
+    })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*'),

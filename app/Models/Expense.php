@@ -15,6 +15,7 @@ class Expense extends Model
         'expense_date',
         'category',
         'notes',
+        'payment_method',
     ];
 
     // Casts tanggal agar dibaca sebagai objek Carbon/Date oleh Laravel

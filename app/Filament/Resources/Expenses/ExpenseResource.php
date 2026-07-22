@@ -23,14 +23,15 @@ class ExpenseResource extends Resource
     protected static ?string $recordTitleAttribute = 'name';
 
     protected static ?string $navigationLabel = 'Pengeluaran Toko';
-    
+
     protected static ?string $modelLabel = 'Pengeluaran';
-    
+
     protected static ?string $pluralModelLabel = 'Pengeluaran Toko';
 
     // Type-hinting wajib sesuai cetakan class Resource bawaan Filament milikmu
     protected static \UnitEnum|string|null $navigationGroup = 'Pembukuan';
-    protected static ?int $navigationSort = 2;
+
+    protected static ?int $navigationSort = 3;
 
     public static function form(Schema $schema): Schema
     {

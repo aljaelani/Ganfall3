@@ -1,0 +1,70 @@
+<?php
+
+namespace App\Services;
+
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+
+class WhatsAppService
+{
+    /**
+     * Format phone number to clean international format (e.g. 628xxxx).
+     */
+    public function formatNumber(string $phone): string
+    {
+        $phone = preg_replace('/[^0-9]/', '', $phone);
+
+        if (str_starts_with($phone, '0')) {
+            $phone = '62'.substr($phone, 1);
+        } elseif (! str_starts_with($phone, '62') && ! empty($phone)) {
+            $phone = '62'.$phone;
+        }
+
+        return $phone;
+    }
+
+    /**
+     * Send WhatsApp message.
+     */
+    public function sendMessage(string $to, string $message): bool
+    {
+        $target = $this->formatNumber($to);
+        if (empty($target)) {
+            Log::warning('WhatsAppService: Gagal mengirim, nomor tujuan kosong.');
+
+            return false;
+        }
+
+        $token = config('services.fonnte.token');
+
+        // Jika token kosong, lakukan fallback ke logging
+        if (empty($token)) {
+            Log::info("WhatsApp Service (SIMULATION/FALLBACK) ke {$target}:\n-------------------\n{$message}\n-------------------");
+
+            return true;
+        }
+
+        try {
+            $response = Http::withHeaders([
+                'Authorization' => $token,
+            ])->asForm()->post('https://api.fonnte.com/send', [
+                'target' => $target,
+                'message' => $message,
+            ]);
+
+            if ($response->successful()) {
+                Log::info("WhatsApp Service (Fonnte): Berhasil mengirim ke {$target}. Response: ".$response->body());
+
+                return true;
+            }
+
+            Log::error("WhatsApp Service (Fonnte): Gagal mengirim ke {$target}. Response Code: {$response->status()}, Body: ".$response->body());
+
+            return false;
+        } catch (\Exception $e) {
+            Log::error("WhatsApp Service (Fonnte): Exception saat mengirim ke {$target}. Error: ".$e->getMessage());
+
+            return false;
+        }
+    }
+}

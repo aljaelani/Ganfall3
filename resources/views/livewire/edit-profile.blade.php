@@ -41,7 +41,7 @@ new class extends Component {
             'name.required' => 'Nama lengkap jangan dikosongkan ya, Al!',
             'email.required' => 'Email wajib diisi untuk keperluan akun.',
             'email.unique' => 'Waduh, alamat email ini sudah terdaftar di sistem.',
-            'phone_number.required' => 'Nomor WhatsApp wajib aktif untuk keperluan integrasi Fonnte!',
+            'phone_number.required' => 'Nomor WhatsApp wajib aktif untuk menerima notifikasi otomatis!',
         ]);
 
         // Simpan data dasar ke database

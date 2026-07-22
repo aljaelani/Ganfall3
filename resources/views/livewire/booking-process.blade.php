@@ -27,7 +27,7 @@ state([
 with(function() {
     $bookedTimes = Booking::where('booking_date', $this->selectedDate)
         ->where('barber_id', $this->selectedBarber)
-        ->whereIn('status', ['pending', 'confirmed', 'success'])
+        ->whereIn('status', ['pending', 'confirmed', 'process', 'completed'])
         ->pluck('start_time')
         ->map(function($time) {
             return date('H:i', strtotime($time));
@@ -39,7 +39,7 @@ with(function() {
         'barbers'  => Barber::all(),
         'bookedTimes' => $bookedTimes,
         'availableTimes' => [
-            '12:00', '12:30', '13:00', '13:30', 
+            '10:00','10:30','11:00','11:30','12:00', '12:30', '13:00', '13:30', 
             '14:00', '14:30', '15:00', '15:30', 
             '16:00', '16:30', '17:00', '17:30',
             '18:00', '18:30', '19:00', '19:30',
@@ -79,7 +79,7 @@ $backToServices = function() { $this->currentStep = 1; };
 $backToBarber = function() { $this->currentStep = 2; };
 $backToTime = function() { $this->currentStep = 3; };
 
-// 4. SUBMIT INTEGRATION (CASH & MIDTRANS WITH FONNTE)
+// 4. SUBMIT INTEGRATION (CASH & MIDTRANS WITH WHATSAPP)
 $submitBooking = function() {
     if (!auth()->check()) {
         session()->flash('error', 'Kamu harus login terlebih dahulu untuk membuat booking!');
@@ -99,7 +99,9 @@ $submitBooking = function() {
 
     $currentBooking = null;
 
-    DB::transaction(function () use (&$currentBooking) {
+    try {
+        DB::beginTransaction();
+
         $services = Service::whereIn('id', $this->selectedServices)->get();
         $totalPrice = $services->sum('price');
 
@@ -124,40 +126,46 @@ $submitBooking = function() {
         $this->createdBookingId = $booking->id;
         $currentBooking = $booking;
 
-        if ($this->paymentMethod === 'midtrans') {
-            \Midtrans\Config::$serverKey = env('MIDTRANS_SERVER_KEY');
-            \Midtrans\Config::$isProduction = env('MIDTRANS_IS_PRODUCTION');
-            \Midtrans\Config::$isSanitized = env('MIDTRANS_IS_SANITIZED');
-            \Midtrans\Config::$is3ds = env('MIDTRANS_IS_3DS');
+        if ($this->paymentMethod === 'cash') {
+            try {
+                $admins = \App\Models\User::where('role', 'admin')->get();
+                if ($admins->isNotEmpty()) {
+                    $timeFormatted = $this->selectedTime ? date('H:i', strtotime($this->selectedTime)) : '';
+                    \Filament\Notifications\Notification::make()
+                        ->title('Booking Web Baru (Bayar di Kasir)')
+                        ->body("Pelanggan **" . auth()->user()->name . "** memesan jadwal pukul {$timeFormatted}.")
+                        ->icon('heroicon-o-banknotes')
+                        ->iconColor('success')
+                        ->color('success')
+                        ->sendToDatabase($admins);
+                }
+            } catch (\Exception $e) {
+                Log::error('Filament notification failed: ' . $e->getMessage());
+            }
+        }
 
-            $params = [
-                'transaction_details' => [
-                    'order_id' => 'GANFALL-' . $booking->id . '-' . time(),
-                    'gross_amount' => (int) $totalPrice,
-                ],
-                'customer_details' => [
-                    'first_name' => auth()->user()->name,
-                    'email' => auth()->user()->email,
-                ],
-                'item_details' => $services->map(function($service) {
-                    return [
-                        'id' => $service->id,
-                        'price' => (int) $service->price,
-                        'quantity' => 1,
-                        'name' => $service->name
-                    ];
-                })->toArray()
-            ];
-
-            $snapToken = \Midtrans\Snap::getSnapToken($params);
-
-            $booking->update([
-                'snap_token' => $snapToken
+        if ($this->paymentMethod === 'doku') {
+            $paymentUrl = route('payment.checkout', [
+                'invoice' => 'GANFALL-' . $booking->id . '-' . time(),
+                'amount' => (int) $totalPrice,
+                'name' => auth()->user()->name,
+                'email' => auth()->user()->email,
             ]);
 
-            $this->snapToken = $snapToken;
+            $booking->update([
+                'snap_token' => $paymentUrl,
+            ]);
+
+            $this->snapToken = $paymentUrl;
         }
-    }); 
+
+        DB::commit();
+    } catch (\Exception $e) {
+        DB::rollBack();
+        Log::error('Booking process transaction error.', ['error' => $e->getMessage()]);
+        session()->flash('error', 'Gagal memproses booking. Silakan coba beberapa saat lagi.');
+        return;
+    }
 
     if ($currentBooking) {
         $bookingData = $currentBooking->load(['barber', 'services']);
@@ -166,11 +174,11 @@ $submitBooking = function() {
         $formattedPrice = 'Rp ' . number_format($bookingData->total_price, 0, ',', '.');
         $formattedDate = date('d F Y', strtotime($this->selectedDate));
 
-        $messageText = "💈 GANFALL BARBERSHOP NOTIFICATION 2026 💈\n\n" .
+        $messageText = "💈 *GANFALL BARBERSHOP* 💈\n\n" .
                        "Halo *" . auth()->user()->name . "*, booking kamu via Website Ganfall Barbershop Berhasil Dibuat!\n\n" .
-                       "*Berikut adalah detail jadwal cukur kamu:*\n" .
-                       "📅 Tanggal Cukur: " . $formattedDate . "\n" .
-                       "⏰ Jam Datang: Pukul " . date('H:i', strtotime($this->selectedTime)) . " WIB\n" .
+                       "*Berikut adalah detail Booking kamu:*\n" .
+                       "📅 Tanggal: *" . $formattedDate . "*\n" .
+                       "⏰ Jam: Pukul *" . date('H:i', strtotime($this->selectedTime)) . "* WIB\n" .
                        "💈 Barberman: " . ($bookingData->barber?->name ?? '-') . "\n" .
                        "✂️ Layanan: " . $serviceNames . "\n" .
                        "💵 Total Bayar: " . $formattedPrice;
@@ -178,46 +186,23 @@ $submitBooking = function() {
         if ($this->paymentMethod === 'cash') {
             $messageText .= " (Bayar langsung di Kasir setelah cukur)\n\n";
         } else {
-            $messageText .= " (Metode Pembayaran: Online Payment/Midtrans)\n\n";
+            $messageText .= " (Metode Pembayaran: Online Payment/DOKU)\n\n";
         }
         
         $messageText .= "Harap datang tepat waktu. Level Up Your Look";
 
-        $rawPhone = auth()->user()->phone ?? auth()->user()->phone_number ?? ''; 
-        
-        $cleanPhone = preg_replace('/[^0-9]/', '', $rawPhone);
-        if (strpos($cleanPhone, '0') === 0) {
-            $cleanPhone = '62' . substr($cleanPhone, 1);
+        if ($this->paymentMethod !== 'cash') {
+            $rawPhone = auth()->user()->phone ?? auth()->user()->phone_number ?? ''; 
+            $whatsAppService = app(\App\Services\WhatsAppService::class);
+            $whatsAppService->sendMessage($rawPhone, $messageText);
         }
 
-        if (!empty($cleanPhone)) {
-            $curl = curl_init();
-            curl_setopt_array($curl, array(
-                CURLOPT_URL => 'https://api.fonnte.com/send',
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_ENCODING => '',
-                CURLOPT_MAXREDIRS => 10,
-                CURLOPT_TIMEOUT => 15,
-                CURLOPT_FOLLOWLOCATION => true,
-                CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
-                CURLOPT_CUSTOMREQUEST => 'POST',
-                CURLOPT_POSTFIELDS => array(
-                    'target' => $cleanPhone, 
-                    'message' => $messageText,
-                ),
-                CURLOPT_HTTPHEADER => array(
-                    'Authorization: p5Rjo9dpv4bEJW3kibmw'
-                ),
-            ));
-
-            $response = curl_exec($curl);
-            curl_close($curl);
-            Log::info("Fonnte Component Response: " . $response);
-        }
     }
 
-    if ($this->paymentMethod === 'midtrans') {
-        $this->dispatch('trigger-midtrans-pay', token: $this->snapToken);
+    if ($this->paymentMethod === 'doku') {
+        if ($this->snapToken) {
+            return $this->redirect($this->snapToken);
+        }
     } else {
         return redirect()->route('booking.cash.success', ['id' => $this->createdBookingId]);
     }
@@ -432,22 +417,42 @@ $submitBooking = function() {
                     
                     <div class="grid grid-cols-3 sm:grid-cols-4 gap-2.5">
                         @foreach($availableTimes as $time)
-                            @php $isBooked = in_array($time, $bookedTimes); @endphp
-                            <button 
-                                type="button"
-                                wire:click="$set('selectedTime', '{{ $time }}')" 
-                                {{ $isBooked ? 'disabled' : '' }}
-                                class="py-3.5 rounded-xl border font-bold text-sm tracking-wide transition-all duration-200
-                                    @if($isBooked)
-                                        bg-slate-900/30 border-slate-900 text-slate-600 line-through cursor-not-allowed
-                                    @elseif($selectedTime == $time) 
-                                        bg-[#FF5A09] border-[#FF5A09] text-white shadow-lg shadow-[#FF5A09]/20 scale-[1.03]
-                                    @else 
-                                        bg-slate-900/60 border-slate-800 text-slate-300 hover:border-slate-600 hover:bg-slate-800/40
-                                    @endif">
-                                {{ str_replace(':', '.', $time) }}
-                            </button>
-                        @endforeach
+    @php 
+        // 1. Cek apakah slot sudah dibooking orang lain
+        $isBooked = in_array($time, $bookedTimes); 
+
+        // 2. Set Zona Waktu ke Asia/Jakarta agar jam server sinkron dengan WIB
+        date_default_timezone_set('Asia/Jakarta');
+
+        $isToday = $selectedDate === date('Y-m-d');
+        
+        // 3. Konversi waktu slot dan waktu sekarang ke format UNIX timestamp untuk dibanding
+        $slotTimestamp = strtotime(date('Y-m-d ') . trim($time));
+        $currentTimestamp = time(); // Jam server saat ini beserta detiknya
+
+        // Jika hari ini dan waktu slot sudah lewat dari jam sekarang
+        $isPastTime = $isToday && ($slotTimestamp <= $currentTimestamp);
+
+        // 4. Tombol otomatis dikunci jika sudah dibooking ATAU jamnya sudah terlewat
+        $isDisabled = $isBooked || $isPastTime;
+    @endphp
+    <button 
+        type="button"
+        wire:click="$set('selectedTime', '{{ $time }}')" 
+        {{ $isDisabled ? 'disabled' : '' }}
+        class="py-3.5 rounded-xl border font-bold text-sm tracking-wide transition-all duration-200
+            @if($isBooked)
+                bg-slate-900/30 border-slate-900 text-slate-600 line-through cursor-not-allowed
+            @elseif($isPastTime)
+                bg-slate-950/40 border-slate-900/60 text-slate-600/70 cursor-not-allowed opacity-40
+            @elseif($selectedTime == $time) 
+                bg-[#FF5A09] border-[#FF5A09] text-white shadow-lg shadow-[#FF5A09]/20 scale-[1.03]
+            @else 
+                bg-slate-900/60 border-slate-800 text-slate-300 hover:border-slate-600 hover:bg-slate-800/40
+            @endif">
+        {{ str_replace(':', '.', $time) }}
+    </button>
+@endforeach
                     </div>
                 </div>
             </div>
@@ -530,8 +535,8 @@ $submitBooking = function() {
                         </label>
 
                         <label class="relative flex items-center justify-between p-4 bg-slate-900/50 border rounded-2xl cursor-pointer transition-all duration-200 select-none
-                            {{ $paymentMethod === 'midtrans' ? 'border-[#FF5A09] bg-[#FF5A09]/5 ring-1 ring-[#FF5A09]/30' : 'border-slate-800 hover:border-slate-700' }}">
-                            <input type="radio" wire:model.live="paymentMethod" value="midtrans" class="sr-only">
+                            {{ $paymentMethod === 'doku' ? 'border-[#FF5A09] bg-[#FF5A09]/5 ring-1 ring-[#FF5A09]/30' : 'border-slate-800 hover:border-slate-700' }}">
+                            <input type="radio" wire:model.live="paymentMethod" value="doku" class="sr-only">
                             <div class="flex items-center gap-3">
                                 <div class="p-2 bg-blue-500/10 rounded-xl text-blue-400">
                                     <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -543,8 +548,8 @@ $submitBooking = function() {
                                     <p class="text-xs text-slate-400">Transfer / GoPay / ShopeePay</p>
                                 </div>
                             </div>
-                            <div class="w-5 h-5 rounded-full border flex items-center justify-center transition-all duration-200 {{ $paymentMethod === 'midtrans' ? 'border-[#FF5A09] bg-[#FF5A09]' : 'border-slate-700' }}">
-                                @if($paymentMethod === 'midtrans')
+                            <div class="w-5 h-5 rounded-full border flex items-center justify-center transition-all duration-200 {{ $paymentMethod === 'doku' ? 'border-[#FF5A09] bg-[#FF5A09]' : 'border-slate-700' }}">
+                                @if($paymentMethod === 'doku')
                                     <svg class="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="4"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>
                                 @endif
                             </div>
@@ -581,26 +586,5 @@ $submitBooking = function() {
 
     </div>
 
-    {{-- SCRIPT MIDTRANS DAN LIVEWIRE LISTENERS --}}
-    <script src="https://app.sandbox.midtrans.com/snap/snap.js" data-client-key="{{ env('MIDTRANS_CLIENT_KEY') }}"></script>
-    <script>
-        document.addEventListener('livewire:init', () => {
-            Livewire.on('trigger-midtrans-pay', (event) => {
-                window.snap.pay(event.token, {
-                    onSuccess: function(result){
-                        window.location.href = "{{ route('booking.history') }}";
-                    },
-                    onPending: function(result){
-                        window.location.href = "{{ route('booking.history') }}";
-                    },
-                    onError: function(result){
-                        alert("Pembayaran gagal, silakan coba kembali");
-                    },
-                    onClose: function(){
-                        alert('Kamu menutup halaman pembayaran sebelum selesai.');
-                    }
-                });
-            });
-        });
-    </script>
+    {{-- Doku payment uses direct redirect, no script library required --}}
 </div>

@@ -2,9 +2,9 @@
 
 namespace App\Filament\Resources\Barbers\Schemas;
 
-use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
 
 class BarberForm
@@ -17,7 +17,7 @@ class BarberForm
                     ->label('Nama Barber')
                     ->required()
                     ->maxLength(255),
-                    
+
                 FileUpload::make('photo')
                     ->label('Foto Barber')
                     ->image()

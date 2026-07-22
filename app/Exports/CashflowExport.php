@@ -4,16 +4,16 @@ namespace App\Exports;
 
 use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Concerns\FromCollection;
+use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
 use Maatwebsite\Excel\Concerns\WithStyles;
-use Maatwebsite\Excel\Concerns\ShouldAutoSize;
-use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
-class CashflowExport implements FromCollection, WithHeadings, WithMapping, WithStyles, ShouldAutoSize
+class CashflowExport implements FromCollection, ShouldAutoSize, WithHeadings, WithMapping, WithStyles
 {
     private $rowCount = 0;
 
@@ -31,10 +31,10 @@ class CashflowExport implements FromCollection, WithHeadings, WithMapping, WithS
 
         $expenses = DB::table('expenses')
             ->select(
-                'expenses.expense_date as tanggal', 
-                DB::raw("CONCAT('Pengeluaran: ', expenses.name, ' (', COALESCE(expenses.notes, '-'), ')') as keterangan"), 
+                'expenses.expense_date as tanggal',
+                DB::raw("CONCAT('Pengeluaran: ', expenses.name, ' (', COALESCE(expenses.notes, '-'), ')') as keterangan"),
                 DB::raw("'Keluar' as jenis"),
-                'expenses.amount as nominal' 
+                'expenses.amount as nominal'
             );
 
         $data = $bookings->unionAll($expenses)->orderBy('tanggal', 'desc')->get();
@@ -49,7 +49,7 @@ class CashflowExport implements FromCollection, WithHeadings, WithMapping, WithS
             'TANGGAL',
             'KETERANGAN TRANSAKSI',
             'JENIS ARUS KAS',
-            'NOMINAL'
+            'NOMINAL',
         ];
     }
 
@@ -59,14 +59,14 @@ class CashflowExport implements FromCollection, WithHeadings, WithMapping, WithS
             date('d M Y', strtotime($row->tanggal)),
             $row->keterangan,
             $row->jenis,
-            (int) $row->nominal 
+            (int) $row->nominal,
         ];
     }
 
     public function styles(Worksheet $sheet)
     {
-        $lastRow = $this->rowCount + 1; 
-        $totalRow = $lastRow + 1;       
+        $lastRow = $this->rowCount + 1;
+        $totalRow = $lastRow + 1;
 
         // 1. Desain Title Header (Baris 1)
         $sheet->getStyle('A1:D1')->applyFromArray([
@@ -74,7 +74,7 @@ class CashflowExport implements FromCollection, WithHeadings, WithMapping, WithS
                 'bold' => true,
                 'color' => ['rgb' => 'FFFFFF'],
                 'size' => 11,
-                'name' => 'Segoe UI'
+                'name' => 'Segoe UI',
             ],
             'fill' => [
                 'fillType' => Fill::FILL_SOLID,
@@ -101,21 +101,21 @@ class CashflowExport implements FromCollection, WithHeadings, WithMapping, WithS
         // Efek Zebra Striping & Pewarnaan Indikator Status Kas (👑 SUDAH DIPERBAIKI)
         for ($i = 2; $i <= $lastRow; $i++) {
             $sheet->getRowDimension($i)->setRowHeight(20);
-            
+
             // Background selang-seling abu-abu tipis
             if ($i % 2 === 0) {
                 $sheet->getStyle("A{$i}:D{$i}")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('F8FAFC');
             }
-            
+
             // Kunci Perbaikan: Memakai applyFromArray global agar parsing Hex Color dibaca valid oleh library
             $jenisValue = $sheet->getCell("C{$i}")->getValue();
             if ($jenisValue === 'Masuk') {
                 $sheet->getStyle("C{$i}")->applyFromArray([
-                    'font' => ['bold' => true, 'color' => ['rgb' => '16A34A']] // Hijau Sukses
+                    'font' => ['bold' => true, 'color' => ['rgb' => '16A34A']], // Hijau Sukses
                 ]);
             } else {
                 $sheet->getStyle("C{$i}")->applyFromArray([
-                    'font' => ['bold' => true, 'color' => ['rgb' => 'DC2626']] // Merah Pengeluaran
+                    'font' => ['bold' => true, 'color' => ['rgb' => 'DC2626']], // Merah Pengeluaran
                 ]);
             }
         }
@@ -132,7 +132,7 @@ class CashflowExport implements FromCollection, WithHeadings, WithMapping, WithS
         // 4. Baris Akumulasi TOTAL
         $sheet->mergeCells("A{$totalRow}:C{$totalRow}");
         $sheet->setCellValue("A{$totalRow}", 'TOTAL SALDO KAS');
-        
+
         // Rumus LIVE hitung otomatis kas masuk dikurangi keluar
         $sheet->setCellValue("D{$totalRow}", "=SUMIF(C2:C{$lastRow},\"=Masuk\",D2:D{$lastRow})-SUMIF(C2:C{$lastRow},\"=Keluar\",D2:D{$lastRow})");
 

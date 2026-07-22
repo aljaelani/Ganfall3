@@ -3,18 +3,22 @@
 namespace App\Livewire\Customer\Auth;
 
 use App\Models\User;
-use Livewire\Component;
+use Illuminate\Auth\Events\Registered;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Auth\Events\Registered;
+use Livewire\Component;
 
 class Register extends Component
 {
     // Properti input data form register
     public $name = '';
+
     public $email = '';
-    public $phone_number = ''; 
+
+    public $phone_number = '';
+
     public $password = '';
+
     public $password_confirmation = '';
 
     /**
@@ -25,7 +29,7 @@ class Register extends Component
         return [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
-            'phone_number' => ['required', 'string', 'min:10', 'max:15'], 
+            'phone_number' => ['required', 'string', 'min:10', 'max:15'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ];
     }
@@ -40,9 +44,9 @@ class Register extends Component
         $user = User::create([
             'name' => $this->name,
             'email' => $this->email,
-            'phone_number' => $this->phone_number, 
+            'phone_number' => $this->phone_number,
             'password' => Hash::make($this->password),
-            'role' => 'customer', 
+            'role' => 'customer',
         ]);
 
         event(new Registered($user));

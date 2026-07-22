@@ -9,7 +9,7 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
 
 class PemasukanTokoOverview extends BaseWidget
 {
-    // 🔥 INI KUNCI SAKTINYA, AL! 
+    // 🔥 INI KUNCI SAKTINYA, AL!
     // Menghindari widget ini terdeteksi otomatis dan dipasang di Dashboard utama
     protected static bool $isDiscovered = false;
 
@@ -21,20 +21,20 @@ class PemasukanTokoOverview extends BaseWidget
         $omsetTahunIni = Booking::where('payment_status', 'paid')->whereYear('booking_date', Carbon::now()->year)->sum('total_price');
 
         return [
-            Stat::make('Total Omset Bersih (Hari Ini)', 'Rp ' . number_format($omsetHariIni, 0, ',', '.'))
+            Stat::make('Total Omset Bersih (Hari Ini)', 'Rp '.number_format($omsetHariIni, 0, ',', '.'))
                 ->description('Total dari semua transaksi hari ini')
                 ->descriptionIcon('heroicon-m-arrow-trending-up')
-                ->chart([7, 3, 5, 2, 10, 4, 12]) 
+                ->chart([7, 3, 5, 2, 10, 4, 12])
                 ->color('success'),
 
-            Stat::make('Total Omset Bersih (Bulan Ini)', 'Rp ' . number_format($omsetBulanIni, 0, ',', '.'))
+            Stat::make('Total Omset Bersih (Bulan Ini)', 'Rp '.number_format($omsetBulanIni, 0, ',', '.'))
                 ->description('Akumulasi semua transaksi berstatus PAID')
                 ->descriptionIcon('heroicon-m-arrow-trending-up')
                 ->chart([3, 5, 2, 8, 4, 9, 15])
                 ->color('success'),
 
-            Stat::make('Total Omset Bersih (Tahun Ini)', 'Rp ' . number_format($omsetTahunIni, 0, ',', '.'))
-                ->description('Kondisi Keuangan: UNTUNG')
+            Stat::make('Total Omset Bersih (Tahun Ini)', 'Rp '.number_format($omsetTahunIni, 0, ',', '.'))
+                ->description('Kondisi Keuangan: Laba')
                 ->descriptionIcon('heroicon-m-arrow-trending-up')
                 ->chart([5, 10, 8, 15, 12, 18, 25])
                 ->color('success'),

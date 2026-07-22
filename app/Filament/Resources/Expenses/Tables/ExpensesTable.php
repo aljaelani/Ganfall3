@@ -24,6 +24,21 @@ class ExpensesTable
                     ->sortable(),
                 TextColumn::make('category')
                     ->searchable(),
+                TextColumn::make('payment_method')
+                    ->label('Metode Bayar')
+                    ->badge()
+                    ->formatStateUsing(fn (?string $state): string => match ($state) {
+                        'cash' => 'Tunai (Cash)',
+                        'qris' => 'QRIS',
+                        default => $state ?? '-',
+                    })
+                    ->color(fn (?string $state): string => match ($state) {
+                        'cash' => 'success',
+                        'qris' => 'warning',
+                        'midtrans' => 'info',
+                        default => 'gray',
+                    })
+                    ->sortable(),
                 TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable()

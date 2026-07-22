@@ -2,14 +2,13 @@
 
 namespace App\Filament\Resources\Bookings\Schemas;
 
+use App\Models\Barber;
+use App\Models\Booking;
+use App\Models\Service;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\DatePicker;
-use Filament\Schemas\Schema;
-use App\Models\Booking;
-use App\Models\User;
-use App\Models\Barber;
-use App\Models\Service; // Mengimpor model Service untuk mengambil data harga
+use Filament\Schemas\Schema; // Mengimpor model Service untuk mengambil data harga
 
 class BookingForm
 {
@@ -43,7 +42,7 @@ class BookingForm
                 Select::make('user_id')
                     ->label('Akun Customer')
                     // Hapus filter ->where('role', 'customer') agar semua nama akun (termasuk admin) bisa termuat jika dipilih
-                    ->relationship('user', 'name') 
+                    ->relationship('user', 'name')
                     ->searchable()
                     ->preload() // Ditambahkan agar daftar nama langsung ter-load otomatis saat diklik
                     ->required()
@@ -74,24 +73,24 @@ class BookingForm
                     ->label('Jam')
                     ->options(function ($get, $record) { // Menambahkan parameter $record di sini
                         $masterTimes = [
-                            '12:00' => '12:00', '12:30' => '12:30', '13:00' => '13:00', '13:30' => '13:30', 
-                            '14:00' => '14:00', '14:30' => '14:30', '15:00' => '15:00', '15:30' => '15:30', 
+                            '10:00' => '10:00', '10:30' => '10:30', '11:00' => '11:00', '11:30' => '11:30', '12:00' => '12:00', '12:30' => '12:30', '13:00' => '13:00', '13:30' => '13:30',
+                            '14:00' => '14:00', '14:30' => '14:30', '15:00' => '15:00', '15:30' => '15:30',
                             '16:00' => '16:00', '16:30' => '16:30', '17:00' => '17:00', '17:30' => '17:30',
                             '18:00' => '18:00', '18:30' => '18:30', '19:00' => '19:00', '19:30' => '19:30',
-                            '20:00' => '20:00', '20:30' => '20:30', '21:00' => '21:00', 
+                            '20:00' => '20:00', '20:30' => '20:30', '21:00' => '21:00',
                         ];
 
                         $barberId = $get('barber_id');
                         $bookingDate = $get('booking_date');
 
-                        if (!$barberId || !$bookingDate) {
+                        if (! $barberId || ! $bookingDate) {
                             return $masterTimes;
                         }
 
                         // Mulai query pencarian jam terpakai
                         $query = Booking::where('barber_id', $barberId)
                             ->where('booking_date', $bookingDate)
-                            ->whereIn('status', ['confirmed', 'process']);
+                            ->whereIn('status', ['pending', 'confirmed', 'process', 'completed']);
 
                         // Jika sedang dalam mode EDIT, kecualikan ID data ini agar tidak memblokir diri sendiri
                         if ($record) {
@@ -99,17 +98,20 @@ class BookingForm
                         }
 
                         $bookedTimes = $query->pluck('start_time')
-                            ->map(fn($time) => substr($time, 0, 5)) // Memastikan format "H:i"
+                            ->map(fn ($time) => substr($time, 0, 5)) // Memastikan format "H:i"
                             ->toArray();
 
                         // Memfilter berdasarkan value waktu asli
                         return array_filter($masterTimes, function ($value) use ($bookedTimes) {
-                            return !in_array($value, $bookedTimes);
+                            return ! in_array($value, $bookedTimes);
                         });
                     })
                     // Menyeragamkan format jam saat data dimuat agar string detik (:00) tidak merusak validasi
                     ->formatStateUsing(function ($state) {
-                        if (!$state) return null;
+                        if (! $state) {
+                            return null;
+                        }
+
                         return substr($state, 0, 5); // Mengubah "16:30:00" menjadi "16:30"
                     })
                     ->required()
@@ -142,7 +144,7 @@ class BookingForm
                     ->options(function ($record) {
                         if ($record && $record->payment_method === 'midtrans') {
                             return [
-                                'midtrans' => 'Midtrans (Online)',
+                                'midtrans' => 'Payment Gateway',
                                 'cash' => 'Cash (Tunai)',
                                 'qris' => 'QRIS (Kasir)',
                             ];
@@ -168,6 +170,7 @@ class BookingForm
                     ->afterStateUpdated(function ($state, $set) {
                         if (empty($state)) {
                             $set('total_price', 0);
+
                             return;
                         }
 

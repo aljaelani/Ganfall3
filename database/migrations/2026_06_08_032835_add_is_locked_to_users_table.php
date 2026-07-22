@@ -10,7 +10,7 @@ return new class extends Migration
     {
         Schema::table('users', function (Blueprint $table) {
             // Default 0 (false) berarti akun normal/aktif. 1 (true) berarti di-lock.
-            $table->boolean('is_locked')->default(false)->after('email'); 
+            $table->boolean('is_locked')->default(false)->after('email');
         });
     }
 

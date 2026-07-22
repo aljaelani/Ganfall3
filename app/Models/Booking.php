@@ -13,7 +13,7 @@ class Booking extends Model
 
     protected $fillable = [
         'user_id',
-        'customer_name_manual', // 🛠️ Ditambahkan agar bisa di-insert saat booking online
+        'customer_name_manual',
         'barber_id',
         'booking_date',
         'start_time',
@@ -21,7 +21,7 @@ class Booking extends Model
         'tip_amount',
         'status',
         'payment_status',
-        'snap_token',           // 💳 Ditambahkan untuk menyimpan token pembayaran Midtrans Snap
+        'snap_token',
         'type',
         'payment_method',
     ];
@@ -42,5 +42,25 @@ class Booking extends Model
     public function services(): BelongsToMany
     {
         return $this->belongsToMany(Service::class, 'booking_service');
+    }
+
+    public function getRouteKey(): string
+    {
+        $dateFormatted = date('Ymd', strtotime($this->booking_date));
+
+        return 'GF-'.$dateFormatted.'-'.str_pad($this->id, 4, '0', STR_PAD_LEFT);
+    }
+
+    public function resolveRouteBinding($value, $field = null)
+    {
+        $parts = explode('-', $value);
+        $id = end($parts);
+
+        return $this->where('id', intval($id))->first() ?? abort(404);
+    }
+
+    public function resolveSoftDeletableRouteBinding($value, $field = null)
+    {
+        return $this->resolveRouteBinding($value, $field);
     }
 }

@@ -7,13 +7,13 @@ use App\Filament\Resources\Bookings\Pages\EditBooking;
 use App\Filament\Resources\Bookings\Pages\ListBookings;
 use App\Filament\Resources\Bookings\Schemas\BookingForm;
 use App\Filament\Resources\Bookings\Tables\BookingsTable;
-use App\Filament\Resources\Bookings\Tables\BookingTable;
 use App\Models\Booking;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class BookingResource extends Resource
 {
@@ -21,7 +21,15 @@ class BookingResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
-    protected static ?string $recordTitleAttribute = 'id';
+    public static function getRecordTitle(?Model $record): ?string
+    {
+        if (! $record) {
+            return null;
+        }
+        $dateFormatted = date('Ymd', strtotime($record->booking_date));
+
+        return 'GF-'.$dateFormatted.'-'.str_pad($record->id, 4, '0', STR_PAD_LEFT);
+    }
 
     public static function form(Schema $schema): Schema
     {
@@ -30,7 +38,7 @@ class BookingResource extends Resource
 
     public static function table(Table $table): Table
     {
-    return BookingTable::configure($table);
+        return BookingsTable::configure($table);
     }
 
     public static function getRelations(): array

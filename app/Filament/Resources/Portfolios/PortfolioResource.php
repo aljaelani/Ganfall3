@@ -2,10 +2,10 @@
 
 namespace App\Filament\Resources\Portfolios;
 
-use App\Models\Portfolio;
 use App\Filament\Resources\Portfolios\Pages\ManagePortfolios;
 use App\Filament\Resources\Portfolios\Schemas\PortfolioSchema;
 use App\Filament\Resources\Portfolios\Tables\PortfolioTable;
+use App\Models\Portfolio;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Table;

@@ -35,4 +35,12 @@ return [
         ],
     ],
 
+    'whatsapp' => [
+        'admin_number' => env('WHATSAPP_ADMIN_NUMBER', '08133257628'),
+    ],
+
+    'fonnte' => [
+        'token' => env('FONNTE_API_TOKEN', 'RxuhKWosjBHb5iPWUvo8'),
+    ],
+
 ];

@@ -2,8 +2,8 @@
 
 namespace App\Filament\Resources\Services\Schemas;
 
-use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
 
 class ServiceForm
@@ -16,7 +16,7 @@ class ServiceForm
                     ->required()
                     ->maxLength(255)
                     ->placeholder('Contoh: Haircut & Wash'),
-                    
+
                 TextInput::make('duration')
                     ->required()
                     ->numeric()

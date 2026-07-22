@@ -13,10 +13,10 @@ class CheckUserLocked
     {
         // Cek jika pengguna login dan status akunnya terkunci (is_locked == 1)
         if (Auth::check() && Auth::user()->is_locked) {
-            
+
             // Set session flash message untuk notifikasi/alert
             session()->flash('lock_error', 'Akun anda telah di Non Aktif Ganfall Barbershop, Mohon hubungi admin.');
-            
+
             // Tendang balik ke landing page
             return redirect()->route('home');
         }

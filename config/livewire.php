@@ -43,7 +43,7 @@ return [
     | The view that will be used as the layout when rendering a single component as
     | an entire page via `Route::livewire('/post/create', 'pages::create-post')`.
     |
-    | 💡 FIXED: Diubah dari 'layouts::app' menjadi 'components.layouts.app' 
+    | 💡 FIXED: Diubah dari 'layouts::app' menjadi 'components.layouts.app'
     | agar sinkron dengan file layout utama Ganfall Barbershop milikmu!
     |
     */

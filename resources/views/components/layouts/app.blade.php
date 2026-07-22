@@ -4,7 +4,68 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>{{ $title ?? 'Ganfall Barbershop - Gaya Rambut Maksimal' }}</title>
+    <title>{{ $title ?? 'Ganfall Barbershop - Gaya Rambut Maksimal di Salatiga' }}</title>
+
+    <meta name="description" content="{{ $metaDescription ?? 'Ganfall Barbershop adalah pilihan terbaik untuk cukur rambut premium pria di Salatiga. Dapatkan gaya rambut maksimal, perawatan rambut berkualitas, dan pelayanan barberman profesional.' }}">
+    <meta name="keywords" content="{{ $metaKeywords ?? 'barbershop, potong rambut pria, cukur rambut, hair salon pria, gaya rambut pria, semir rambut, barbershop terdekat, booking barbershop online, ganfall barbershop, barbershop salatiga' }}">
+    <link rel="canonical" href="{{ url()->current() }}">
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="{{ url()->current() }}">
+    <meta property="og:title" content="{{ $title ?? 'Ganfall Barbershop - Gaya Rambut Maksimal di Salatiga' }}">
+    <meta property="og:description" content="{{ $metaDescription ?? 'Ganfall Barbershop adalah pilihan terbaik untuk cukur rambut premium pria di Salatiga. Dapatkan gaya rambut maksimal, perawatan rambut berkualitas, dan pelayanan barberman profesional.' }}">
+    <meta property="og:image" content="{{ asset('images/logo.png') }}">
+
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image">
+    <meta property="twitter:url" content="{{ url()->current() }}">
+    <meta property="twitter:title" content="{{ $title ?? 'Ganfall Barbershop - Gaya Rambut Maksimal di Salatiga' }}">
+    <meta property="twitter:description" content="{{ $metaDescription ?? 'Ganfall Barbershop adalah pilihan terbaik untuk cukur rambut premium pria di Salatiga. Dapatkan gaya rambut maksimal, perawatan rambut berkualitas, dan pelayanan barberman profesional.' }}">
+    <meta property="twitter:image" content="{{ asset('images/logo.png') }}">
+
+    <!-- JSON-LD Structured Data for Local Business -->
+    <script type="application/ld+json">
+    {
+      "@@context": "https://schema.org",
+      "@@type": "BarberShop",
+      "name": "Ganfall Barbershop",
+      "image": "{{ asset('images/logo.png') }}",
+      "@@id": "{{ url('/') }}",
+      "url": "{{ url('/') }}",
+      "telephone": "+628123456789",
+      "address": {
+        "@@type": "PostalAddress",
+        "streetAddress": "Jl. Ganfall Salatiga",
+        "addressLocality": "Salatiga",
+        "addressRegion": "Jawa Tengah",
+        "postalCode": "50711",
+        "addressCountry": "ID"
+      },
+      "geo": {
+        "@@type": "GeoCoordinates",
+        "latitude": -7.3305,
+        "longitude": 110.5084
+      },
+      "openingHoursSpecification": {
+        "@@type": "OpeningHoursSpecification",
+        "dayOfWeek": [
+          "Monday",
+          "Tuesday",
+          "Wednesday",
+          "Thursday",
+          "Friday",
+          "Saturday",
+          "Sunday"
+        ],
+        "opens": "10:00",
+        "closes": "21:00"
+      },
+      "sameAs": [
+        "https://www.instagram.com/ganfall.barbershop"
+      ]
+    }
+    </script>
 
     <link rel="icon" type="image/png" href="{{ asset('images/favicon.png?v=1') }}">
 

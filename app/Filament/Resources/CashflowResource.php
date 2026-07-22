@@ -3,33 +3,39 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\CashflowResource\Pages;
+use Filament\Forms\Components\DatePicker;
+use Filament\Resources\Resource;
+use Filament\Tables\Columns\Summarizers\Summarizer;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Enums\FiltersLayout;
+use Filament\Tables\Filters\Filter;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
-use Filament\Resources\Resource;
-use Filament\Tables\Table;
-use Filament\Tables\Columns\TextColumn;
-use Illuminate\Database\Eloquent\Builder;
-use Filament\Tables\Filters\Filter;
-use Filament\Forms\Components\DatePicker;
-use Filament\Tables\Enums\FiltersLayout;
 
-class CashflowDummy extends Model {
+class CashflowDummy extends Model
+{
     protected $table = 'sub_cashflow';
+
     protected $primaryKey = 'unique_id';
+
     public $incrementing = false;
+
     protected $keyType = 'string';
 }
 
 class CashflowResource extends Resource
 {
     protected static ?string $model = CashflowDummy::class;
-    
+
     protected static ?string $navigationLabel = 'Cashflow';
+
     protected static ?string $pluralLabel = 'Cashflow';
-    
-    // Menggunakan string murni untuk menghindari FatalError tipe data di PHP 8.3 / v3
-    
-    protected static ?int $navigationSort = 3;
+
+    protected static \UnitEnum|string|null $navigationGroup = 'Pembukuan';
+
+    protected static ?int $navigationSort = 1;
 
     public static function getEloquentQuery(): Builder
     {
@@ -41,6 +47,7 @@ class CashflowResource extends Resource
                 'bookings.booking_date as tanggal',
                 DB::raw("CONCAT('Pemasukan: Cukur Rambut - ', COALESCE(users.name, bookings.customer_name_manual)) as keterangan"),
                 DB::raw("'Masuk' as jenis"),
+                'bookings.payment_method as metode_bayar',
                 'bookings.total_price as nominal'
             )
             ->whereIn('bookings.status', ['confirmed', 'process', 'completed']);
@@ -49,10 +56,11 @@ class CashflowResource extends Resource
         $expenses = DB::table('expenses')
             ->select(
                 'expenses.id as unique_id',
-                'expenses.expense_date as tanggal', 
-                DB::raw("CONCAT('Pengeluaran: ', expenses.name, ' (', COALESCE(expenses.notes, '-'), ')') as keterangan"), 
+                'expenses.expense_date as tanggal',
+                DB::raw("CONCAT('Pengeluaran: ', expenses.name, ' (', COALESCE(expenses.notes, '-'), ')') as keterangan"),
                 DB::raw("'Keluar' as jenis"),
-                'expenses.amount as nominal' 
+                'expenses.payment_method as metode_bayar',
+                'expenses.amount as nominal'
             );
 
         $unionSql = $bookings->unionAll($expenses)->toSql();
@@ -76,7 +84,7 @@ class CashflowResource extends Resource
                 TextColumn::make('keterangan')
                     ->label('Keterangan Transaksi')
                     ->searchable(query: function ($query, string $search) {
-                        $query->whereRaw("keterangan LIKE ?", ["%{$search}%"]);
+                        $query->whereRaw('keterangan LIKE ?', ["%{$search}%"]);
                     }),
 
                 TextColumn::make('jenis')
@@ -88,10 +96,41 @@ class CashflowResource extends Resource
                         default => 'gray'
                     }),
 
+                TextColumn::make('metode_bayar')
+                    ->label('Metode Bayar')
+                    ->badge()
+                    ->formatStateUsing(fn (?string $state): string => match ($state) {
+                        'cash' => 'Tunai (Cash)',
+                        'qris' => 'QRIS',
+                        'midtrans' => 'Payment Gateway',
+                        default => $state ?? '-',
+                    })
+                    ->color(fn (?string $state): string => match ($state) {
+                        'cash' => 'success',
+                        'qris' => 'warning',
+                        'midtrans' => 'info',
+                        default => 'gray',
+                    }),
+
                 TextColumn::make('nominal')
                     ->label('Nominal')
                     ->money('IDR', locale: 'id')
-                    ->sortable(),
+                    ->color(fn ($record): string => $record->jenis === 'Masuk' ? 'success' : 'danger')
+                    ->sortable()
+                    ->summarize([
+                        Summarizer::make()
+                            ->label('Total Masuk')
+                            ->using(fn ($query): float => (float) (clone $query)->where('jenis', 'Masuk')->sum('nominal'))
+                            ->money('IDR', locale: 'id'),
+                        Summarizer::make()
+                            ->label('Total Keluar')
+                            ->using(fn ($query): float => (float) (clone $query)->where('jenis', 'Keluar')->sum('nominal'))
+                            ->money('IDR', locale: 'id'),
+                        Summarizer::make()
+                            ->label('Saldo Bersih')
+                            ->using(fn ($query): float => (float) (clone $query)->sum(DB::raw("CASE WHEN jenis = 'Masuk' THEN nominal ELSE -nominal END")))
+                            ->money('IDR', locale: 'id'),
+                    ]),
             ])
             ->filters([
                 Filter::make('periode_tanggal')
@@ -107,7 +146,7 @@ class CashflowResource extends Resource
                         return $query
                             ->when($data['dari_tanggal'], fn (Builder $q, $date) => $q->where('tanggal', '>=', $date))
                             ->when($data['sampai_tanggal'], fn (Builder $q, $date) => $q->where('tanggal', '<=', $date));
-                    })
+                    }),
             ])
             ->filtersLayout(FiltersLayout::AboveContent)
             ->filtersFormColumns(2)

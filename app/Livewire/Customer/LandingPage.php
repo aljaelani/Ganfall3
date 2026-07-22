@@ -2,10 +2,10 @@
 
 namespace App\Livewire\Customer;
 
+use App\Models\Barber;
+use App\Models\Portfolio;
+use App\Models\Service;
 use Livewire\Component;
-use App\Models\Service; 
-use App\Models\Barber;  
-use App\Models\Portfolio; 
 
 class LandingPage extends Component
 {
@@ -17,12 +17,16 @@ class LandingPage extends Component
         }
 
         $services = Service::all();
-        $barbers = Barber::all(); 
+        $barbers = Barber::all();
 
         return view('components.customer.landing-page', [
             'services' => $services,
             'barbers' => $barbers,
-            'portfolios' => Portfolio::latest()->get(), 
-        ])->layout('components.layouts.app'); 
+            'portfolios' => Portfolio::latest()->get(),
+        ])->layout('components.layouts.app', [
+            'title' => 'Ganfall Barbershop - Cukur Rambut Premium Pria di Salatiga',
+            'metaDescription' => 'Ganfall Barbershop Salatiga adalah pilihan terbaik untuk cukur rambut premium pria. Gaya rambut maksimal, perawatan rambut berkualitas, dan pelayanan barberman profesional.',
+            'metaKeywords' => 'barbershop, potong rambut pria, cukur rambut, hair salon pria, gaya rambut pria, semir rambut, barbershop terdekat, booking barbershop online, ganfall barbershop, barbershop salatiga',
+        ]);
     }
 }

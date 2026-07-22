@@ -2,18 +2,20 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Widgets\PemasukanTokoOverview;
 use App\Models\Booking;
 use Carbon\Carbon;
-use Filament\Pages\Page;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
-use Filament\Tables\Contracts\HasTable;
-use Filament\Tables\Concerns\InteractsWithTable;
-use Filament\Tables\Table;
+use Filament\Pages\Page;
+use Filament\Tables\Columns\Summarizers\Sum;
 use Filament\Tables\Columns\TextColumn;
-use App\Filament\Widgets\PemasukanTokoOverview;
+use Filament\Tables\Concerns\InteractsWithTable;
+use Filament\Tables\Contracts\HasTable;
+use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
 
 class PemasukanToko extends Page implements HasForms, HasTable
 {
@@ -27,7 +29,7 @@ class PemasukanToko extends Page implements HasForms, HasTable
         return 'heroicon-o-arrow-trending-up';
     }
 
-    public function getTitle(): string|\Illuminate\Contracts\Support\Htmlable
+    public function getTitle(): string|Htmlable
     {
         return 'Pemasukan Toko';
     }
@@ -39,7 +41,7 @@ class PemasukanToko extends Page implements HasForms, HasTable
 
     public static function getNavigationSort(): ?int
     {
-        return 1;
+        return 2;
     }
 
     public ?array $data = [];
@@ -73,8 +75,17 @@ class PemasukanToko extends Page implements HasForms, HasTable
                     ])
                     ->placeholder('Semua Tipe')
                     ->reactive(),
+                Select::make('payment_method')
+                    ->label('Metode Pembayaran')
+                    ->options([
+                        'cash' => 'Cash (Tunai)',
+                        'qris' => 'QRIS Kasir',
+                        'midtrans' => 'Payment Gateway',
+                    ])
+                    ->placeholder('Semua Metode')
+                    ->reactive(),
             ])
-            ->columns(3)
+            ->columns(4)
             ->statePath('data');
     }
 
@@ -92,17 +103,20 @@ class PemasukanToko extends Page implements HasForms, HasTable
             // Kita ambil datanya lewat properti $this->data yang dijamin selalu terbaca oleh Livewire
             ->query(function () {
                 $filterData = $this->data;
-                
+
                 $query = Booking::where('payment_status', 'paid');
 
-                if (!empty($filterData['start_date'])) {
+                if (! empty($filterData['start_date'])) {
                     $query->where('booking_date', '>=', $filterData['start_date']);
                 }
-                if (!empty($filterData['end_date'])) {
+                if (! empty($filterData['end_date'])) {
                     $query->where('booking_date', '<=', $filterData['end_date']);
                 }
-                if (!empty($filterData['type'])) {
+                if (! empty($filterData['type'])) {
                     $query->where('type', $filterData['type']);
+                }
+                if (! empty($filterData['payment_method'])) {
+                    $query->where('payment_method', $filterData['payment_method']);
                 }
 
                 return $query->orderBy('booking_date', 'desc');
@@ -124,11 +138,26 @@ class PemasukanToko extends Page implements HasForms, HasTable
                     ->label('Customer')
                     ->default('(Walk-In)')
                     ->searchable(),
+                TextColumn::make('payment_method')
+                    ->label('Metode Bayar')
+                    ->badge()
+                    ->formatStateUsing(fn (?string $state): string => match ($state) {
+                        'cash' => 'Cash (Tunai)',
+                        'qris' => 'QRIS Kasir',
+                        'midtrans' => 'Payment Gateway',
+                        default => $state ?? '-',
+                    })
+                    ->color(fn (?string $state): string => match ($state) {
+                        'cash' => 'success',
+                        'qris' => 'warning',
+                        'midtrans' => 'info',
+                        default => 'gray',
+                    }),
                 TextColumn::make('total_price')
                     ->label('Total Harga')
                     ->money('IDR', locale: 'id')
                     ->alignment('right')
-                    ->summarize(\Filament\Tables\Columns\Summarizers\Sum::make()
+                    ->summarize(Sum::make()
                         ->label('Total Pendapatan')
                         ->money('IDR', locale: 'id')
                     ),

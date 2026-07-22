@@ -2,10 +2,15 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Pages\Dashboard;
+use App\Filament\Resources\Barbers\BarberResource;
+use App\Filament\Resources\Bookings\BookingResource;
+use App\Filament\Resources\Portfolios\PortfolioResource;
+use App\Filament\Resources\Services\ServiceResource;
+use App\Filament\Widgets\IncomeByMethodChart;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
-use Filament\Pages;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
@@ -18,12 +23,6 @@ use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
-use App\Filament\Resources\Barbers\BarberResource; 
-use App\Filament\Resources\Services\ServiceResource;
-use App\Filament\Resources\Bookings\BookingResource;
-// Mengarah ke sub-folder modular Portfolios yang baru saja kita buat
-use App\Filament\Resources\Portfolios\PortfolioResource;
-
 class AdminPanelProvider extends PanelProvider
 {
     public function panel(Panel $panel): Panel
@@ -33,29 +32,32 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login()
-            // 👑 MENGUBAH TULISAN "LARAVEL" DI HALAMAN LOGIN DAN SIDEBAR UTAMA
+            // Mengubah nama brand di login & sidebar
             ->brandName('Ganfall Barbershop')
-            // 👑 MENGUBAH LOGO/FAVICON DI POJOK TAB BROWSER (Pastikan file ada di public/images/favicon.png)
+            // Mengubah favicon browser
             ->favicon(asset('images/favicon.png?v=1'))
             ->colors([
                 'primary' => Color::Amber,
             ])
+            // 🔔 AKTIVASI NOTIFIKASI DATABASE FILAMENT (WAJIB)
+            ->databaseNotifications()
+            // 🔄 CEK NOTIFIKASI BARU TIAP 10 DETIK (Dibuat lebih cepat dari sebelumnya agar responsif)
+            ->databaseNotificationsPolling('10s')
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
             ->pages([
-                Pages\Dashboard::class,
+                Dashboard::class,
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\\Filament\\Widgets')
             ->widgets([
                 Widgets\AccountWidget::class,
-                Widgets\FilamentInfoWidget::class,
-                \App\Filament\Widgets\IncomeByMethodChart::class,
+                IncomeByMethodChart::class,
             ])
             ->resources([
                 BarberResource::class,
                 ServiceResource::class,
                 BookingResource::class,
-                PortfolioResource::class, // Terdaftar resmi di sistem menu utama
+                PortfolioResource::class,
             ])
             ->middleware([
                 EncryptCookies::class,

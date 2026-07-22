@@ -10,14 +10,14 @@ return new class extends Migration
      * Run the migrations.
      */
     public function up(): void
-{
-    Schema::create('portfolios', function (Blueprint $table) {
-        $table->id();
-        $table->string('title')->nullable(); // Nama gaya rambut (opsional)
-        $table->string('image');            // Path file foto portofolio
-        $table->timestamps();
-    });
-}
+    {
+        Schema::create('portfolios', function (Blueprint $table) {
+            $table->id();
+            $table->string('title')->nullable(); // Nama gaya rambut (opsional)
+            $table->string('image');            // Path file foto portofolio
+            $table->timestamps();
+        });
+    }
 
     /**
      * Reverse the migrations.

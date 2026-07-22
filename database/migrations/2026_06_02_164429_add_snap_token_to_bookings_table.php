@@ -10,16 +10,16 @@ return new class extends Migration
      * Run the migrations.
      */
     public function up(): void
-{
-    Schema::table('bookings', function (Blueprint $table) {
-        $table->string('snap_token')->nullable()->after('payment_status');
-    });
-}
+    {
+        Schema::table('bookings', function (Blueprint $table) {
+            $table->string('snap_token')->nullable()->after('payment_status');
+        });
+    }
 
-public function down(): void
-{
-    Schema::table('bookings', function (Blueprint $table) {
-        $table->dropColumn('snap_token');
-    });
-}
+    public function down(): void
+    {
+        Schema::table('bookings', function (Blueprint $table) {
+            $table->dropColumn('snap_token');
+        });
+    }
 };

@@ -2,10 +2,10 @@
 
 namespace App\Filament\Resources\Services\Tables;
 
-use Filament\Tables\Table;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Table;
 
-class ServiceTable
+class ServicesTable
 {
     public static function configure(Table $table): Table
     {
@@ -14,12 +14,12 @@ class ServiceTable
                 TextColumn::make('name')
                     ->searchable()
                     ->sortable(),
-                    
+
                 TextColumn::make('duration')
                     ->numeric()
                     ->sortable()
                     ->suffix(' Menit'),
-                    
+
                 TextColumn::make('price')
                     ->money('IDR', locale: 'id') // Otomatis format rupiah (Rp 50.000)
                     ->sortable(),
@@ -27,6 +27,6 @@ class ServiceTable
             ->filters([
                 //
             ]);
-            // Sesuai kesepakatan trik sebelumnya, kita kosongkan actions di sini agar aman dari error modular
+        // Sesuai kesepakatan trik sebelumnya, kita kosongkan actions di sini agar aman dari error modular
     }
 }

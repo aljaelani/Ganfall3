@@ -2,11 +2,11 @@
 
 namespace App\Filament\Resources\CashflowResource\Pages;
 
+use App\Exports\CashflowExport;
 use App\Filament\Resources\CashflowResource;
 use Filament\Actions\Action;
 use Filament\Resources\Pages\ManageRecords;
 use Maatwebsite\Excel\Facades\Excel;
-use App\Exports\CashflowExport;
 
 class ManageCashflows extends ManageRecords
 {
@@ -20,15 +20,17 @@ class ManageCashflows extends ManageRecords
                 ->icon('heroicon-o-document-arrow-down')
                 ->color('success')
                 ->action(function () {
-                    // 1. Ambil data filter yang sedang aktif dari parameter request URL browser
-                    $urlFilters = request()->query('tableFilters') ?? [];
-                    
+                    // 1. Ambil data filter yang sedang aktif dari parameter request URL browser (bisa tableFilters atau filters)
+                    $urlFilters = request()->query('tableFilters') ?? request()->query('filters') ?? [];
+
                     $dariTanggal = $urlFilters['periode_tanggal']['dari_tanggal'] ?? null;
                     $sampaiTanggal = $urlFilters['periode_tanggal']['sampai_tanggal'] ?? null;
 
                     // 2. Jika di URL kosong, coba ambil fallback dari state internal Livewire page
-                    if (!$dariTanggal && !$sampaiTanggal) {
-                        $livewireFilters = $this->tableFilters['periode_tanggal'] ?? [];
+                    if (! $dariTanggal && ! $sampaiTanggal) {
+                        $livewireFilters = method_exists($this, 'getTableFilterState')
+                            ? ($this->getTableFilterState('periode_tanggal') ?? [])
+                            : ($this->tableFilters['periode_tanggal'] ?? []);
                         $dariTanggal = $livewireFilters['dari_tanggal'] ?? null;
                         $sampaiTanggal = $livewireFilters['sampai_tanggal'] ?? null;
                     }
@@ -49,8 +51,8 @@ class ManageCashflows extends ManageRecords
 
                     // 6. Download file Excel
                     return Excel::download(
-                        new CashflowExport($records), 
-                        'Laporan_Cashflow_Ganfall_' . date('Y-m-d_His') . '.xlsx'
+                        new CashflowExport($records),
+                        'Laporan Cashflow Ganfall'.date('Y-m-d_His').'.xlsx'
                     );
                 }),
         ];
