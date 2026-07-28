@@ -129,7 +129,7 @@
 <section id="layanan" class="py-20 md:py-28 relative z-10 scroll-mt-16 overflow-hidden bg-slate-950">
     {{-- 👑 KUNCI UTAMA: Background Gambar dengan Opacity 0.27 --}}
     <div class="absolute inset-0 z-0 pointer-events-none opacity-[0.33]">
-        <img src="{{ asset('images/image-2.jpg') }}" alt="Ganfall Service Background" class="w-full h-full object-cover mix-blend-luminosity">
+        <img src="{{ asset('images/image-2.jpg') }}" alt="Ganfall Service Background" loading="lazy" class="w-full h-full object-cover mix-blend-luminosity">
         {{-- Lapisan gradasi melingkar/radial agar fokus cahaya tetap berada di tengah kartu layanan --}}
         <div class="absolute inset-0 bg-radial from-transparent via-slate-950/50 to-slate-950"></div>
         <div class="absolute inset-0 bg-gradient-to-b from-slate-950 via-transparent to-slate-950"></div>
@@ -170,7 +170,7 @@
 <section id="barber" class="py-20 md:py-28 relative z-10 scroll-mt-16 overflow-hidden bg-slate-950">
     {{-- 👑 KUNCI UTAMA: Background Gambar dengan Opacity 0.27 --}}
     <div class="absolute inset-0 z-0 pointer-events-none opacity-[0.33]">
-        <img src="{{ asset('images/image-4.jpg') }}" alt="Ganfall Barber Team Background" class="w-full h-full object-cover mix-blend-luminosity">
+        <img src="{{ asset('images/image-4.jpg') }}" alt="Ganfall Barber Team Background" loading="lazy" class="w-full h-full object-cover mix-blend-luminosity">
         {{-- Lapisan gradasi ganda atas dan bawah agar transisi background terlihat mulus sempurna --}}
         <div class="absolute inset-0 bg-gradient-to-b from-slate-950 via-transparent to-slate-950"></div>
     </div>
@@ -216,7 +216,7 @@
 <section class="py-20 md:py-28 relative z-10 overflow-hidden bg-slate-950">
     {{-- 👑 KUNCI UTAMA: Background Gambar dengan Opacity 0.27 --}}
     <div class="absolute inset-0 z-0 pointer-events-none opacity-[0.30]">
-        <img src="{{ asset('images/image-6.jpg') }}" alt="Ganfall Gallery Background" class="w-full h-full object-cover mix-blend-luminosity">
+        <img src="{{ asset('images/image-6.jpg') }}" alt="Ganfall Gallery Background" loading="lazy" class="w-full h-full object-cover mix-blend-luminosity">
         {{-- Gradasi ganda atas dan bawah agar transisi background mengunci dengan rapi --}}
         <div class="absolute inset-0 bg-gradient-to-b from-slate-950 via-transparent to-slate-950"></div>
     </div>
@@ -258,7 +258,7 @@
 <section class="py-20 md:py-28 relative z-10 overflow-hidden bg-slate-950">
     {{-- 👑 KUNCI UTAMA: Background Gambar dengan Opacity 0.27 --}}
     <div class="absolute inset-0 z-0 pointer-events-none opacity-[0.33]">
-        <img src="{{ asset('images/image-5.jpg') }}" alt="Ganfall Testimonial Background" class="w-full h-full object-cover mix-blend-luminosity">
+        <img src="{{ asset('images/image-5.jpg') }}" alt="Ganfall Testimonial Background" loading="lazy" class="w-full h-full object-cover mix-blend-luminosity">
         {{-- Lapisan gradasi gelap halus agar teks tetap stand-out --}}
         <div class="absolute inset-0 bg-gradient-to-b from-slate-950 via-transparent to-slate-950"></div>
         <div class="absolute inset-0 bg-radial from-transparent via-slate-950/40 to-slate-950"></div>
@@ -271,10 +271,6 @@
             <h3 class="text-2xl sm:text-3xl font-black text-white tracking-tight">Apa Kata Mereka?</h3>
             <p class="text-slate-400 max-w-md mx-auto text-xs sm:text-sm">Ulasan langsung dari Customer loyal yang telah bertransformasi bersama kami.</p>
         </div>
-
-        @php
-            $realTestimonials = \App\Models\Testimonial::with('user')->latest()->take(3)->get();
-        @endphp
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
             @if($realTestimonials->count() > 0)
@@ -325,7 +321,7 @@
 <section class="py-20 md:py-28 relative z-10 overflow-hidden bg-slate-950" id="faq" x-data="{ active: null }">
     {{-- 👑 KUNCI UTAMA: Background Gambar dengan Opacity 0.33 --}}
     <div class="absolute inset-0 z-0 pointer-events-none opacity-[0.33]">
-        <img src="{{ asset('images/image-4.jpg') }}" alt="Ganfall FAQ Background" class="w-full h-full object-cover mix-blend-luminosity">
+        <img src="{{ asset('images/image-4.jpg') }}" alt="Ganfall FAQ Background" loading="lazy" class="w-full h-full object-cover mix-blend-luminosity">
         {{-- Kombinasi gradasi linier dan radial untuk menjaga fokus keterbacaan teks pertanyaan --}}
         <div class="absolute inset-0 bg-gradient-to-b from-slate-950 via-transparent to-slate-950"></div>
         <div class="absolute inset-0 bg-radial from-transparent via-slate-950/50 to-slate-950"></div>
@@ -363,7 +359,7 @@
 <section class="py-20 md:py-28 relative z-10 overflow-hidden bg-slate-950">
     {{-- 👑 KUNCI UTAMA: Background Gambar dengan Opacity 0.27 --}}
     <div class="absolute inset-0 z-0 pointer-events-none opacity-[0.33]">
-        <img src="{{ asset('images/image-3.jpg') }}" alt="Ganfall Location Background" class="w-full h-full object-cover mix-blend-luminosity">
+        <img src="{{ asset('images/image-3.jpg') }}" alt="Ganfall Location Background" loading="lazy" class="w-full h-full object-cover mix-blend-luminosity">
         {{-- Gradasi linier dan radial melingkar tipis agar teks detail dan maps tidak kabur --}}
         <div class="absolute inset-0 bg-gradient-to-b from-slate-950 via-transparent to-slate-950"></div>
         <div class="absolute inset-0 bg-radial from-transparent via-slate-950/40 to-slate-950"></div>
@@ -387,7 +383,7 @@
                 </div>
                 <div class="flex items-start gap-3">
                     <span class="text-[#FF5A09] font-bold select-none">📞</span> 
-                    <p><strong>WhatsApp:</strong> 0813-3257-628</p>
+                    <p><strong>WhatsApp:</strong> <a href="https://wa.me/6285725272740?text=Halo%20Ganfall%20Barbershop%2C%20saya%20ingin%20tanya%20mengenai%20layanan%20atau%20booking%20slot." target="_blank" rel="noopener noreferrer" class="hover:text-[#FF5A09] transition-colors">0857-2527-2740</a></p>
                 </div>
                 <div class="flex items-start gap-3">
                     <span class="text-[#FF5A09] font-bold select-none">⏰</span> 
@@ -445,7 +441,7 @@
         
         {{-- Tambahan Link WhatsApp --}}
         <li>
-            <a href="https://wa.me/628133257628?text=Halo%20Ganfall%20Barbershop%2C%20saya%20ingin%20tanya%20mengenai%20layanan%20atau%20booking%20slot." 
+            <a href="https://wa.me/6285725272740?text=Halo%20Ganfall%20Barbershop%2C%20saya%20ingin%20tanya%20mengenai%20layanan%20atau%20booking%20slot." 
                target="_blank" 
                rel="noopener noreferrer" 
                class="hover:text-white transition-colors inline-flex items-center gap-1.5 group">

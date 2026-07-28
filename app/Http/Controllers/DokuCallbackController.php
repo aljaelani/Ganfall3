@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\SendWhatsAppNotification;
 use App\Models\Booking;
 use App\Models\User;
-use App\Services\WhatsAppService;
 use Doku\Boku\Notification\Notification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -19,9 +19,10 @@ class DokuCallbackController extends Controller
     public function handle(Request $request): JsonResponse
     {
         // Capture the raw payload and headers
-        $rawPayload = file_get_contents('php://input');
-        $headers = getallheaders();
-        $secretKey = env('DOKU_SECRET_KEY', '');
+        // Capture the raw payload and headers safely via Laravel Request
+        $rawPayload = $request->getContent();
+        $headers = $request->headers->all();
+        $secretKey = config('services.doku.secret_key', '');
 
         // Verify the webhook signature
         $isValid = Notification::verifySignature(
@@ -115,7 +116,7 @@ class DokuCallbackController extends Controller
                                '💵 Total: Rp '.number_format($booking->total_price, 0, ',', '.')." (LUNAS via Online Payment/DOKU)\n\n".
                                'Harap datang tepat waktu. Level Up Your Look! 💈';
 
-                    app(WhatsAppService::class)->sendMessage($rawPhone, $pesanWA);
+                    SendWhatsAppNotification::dispatch($rawPhone, $pesanWA);
                 }
             }
         } elseif (strtoupper((string) $status) === 'FAILED') {

@@ -4,6 +4,7 @@ use App\Http\Controllers\DokuCallbackController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Middleware\CheckUserLocked;
 use App\Http\Middleware\TrackVisitors;
+use App\Jobs\SendWhatsAppNotification;
 use App\Livewire\Customer\Auth\Login;
 use App\Livewire\Customer\Auth\Register;
 use App\Livewire\Customer\LandingPage;
@@ -41,7 +42,7 @@ Route::middleware([TrackVisitors::class])->group(function () {
     Route::get('/', LandingPage::class)->name('home');
 
     // 2. GUEST AREA
-    Route::middleware('guest')->group(function () {
+    Route::middleware(['guest', 'throttle:10,1'])->group(function () {
         Route::get('/login', Login::class)->name('login');
         Route::get('/register', Register::class)->name('register');
         Volt::route('/forgot-password', 'customer.auth.forgot-password')->name('password.request');
@@ -91,7 +92,7 @@ Route::middleware([TrackVisitors::class])->group(function () {
                                "💳 Metode Pembayaran: *Bayar di Kasir* (Tunai/QRIS).\n".
                                'Harap datang tepat waktu. Level Up Your Look! 💈';
 
-                    app(WhatsAppService::class)->sendMessage($rawPhone, $pesanWA);
+                    SendWhatsAppNotification::dispatch($rawPhone, $pesanWA);
                 } else {
                     Log::warning('Fonnte gagal mengirim: Nomor telepon user kosong di database.');
                 }
@@ -127,8 +128,8 @@ Route::get('/payment/checkout', [PaymentController::class, 'checkout'])->name('p
 |--------------------------------------------------------------------------
 */
 Route::post('/api/midtrans-callback', function (Request $request) {
-    Config::$serverKey = env('MIDTRANS_SERVER_KEY');
-    Config::$isProduction = env('MIDTRANS_IS_PRODUCTION');
+    Config::$serverKey = config('services.midtrans.server_key');
+    Config::$isProduction = config('services.midtrans.is_production', false);
 
     try {
         $notification = new Notification;
@@ -182,7 +183,7 @@ Route::post('/api/midtrans-callback', function (Request $request) {
                        '💵 Total: Rp '.number_format($booking->total_price, 0, ',', '.')." (LUNAS via Online Payment)\n\n".
                        'Harap datang tepat waktu. Level Up Your Look! 💈';
 
-            app(WhatsAppService::class)->sendMessage($rawPhone, $pesanWA);
+            SendWhatsAppNotification::dispatch($rawPhone, $pesanWA);
         }
 
     } elseif ($transactionStatus == 'pending') {
@@ -198,46 +199,6 @@ Route::post('/api/midtrans-callback', function (Request $request) {
     }
 
     return response()->json(['message' => 'Callback Midtrans berhasil diproses!']);
-});
-
-/*
-|--------------------------------------------------------------------------
-| Localhost Testing Shortcut
-|--------------------------------------------------------------------------
-*/
-Route::get('/force-paid/{id}', function ($id) {
-    $booking = Booking::with(['barber', 'services'])->find($id);
-
-    if ($booking) {
-        $booking->update([
-            'payment_status' => 'paid',
-            'status' => 'confirmed',
-        ]);
-
-        $user = User::find($booking->user_id);
-        $rawPhone = $user?->phone ?? $user?->phone_number ?? null;
-
-        if ($user && $rawPhone) {
-            $barberName = $booking->barber?->name ?? 'Sembarang Barber';
-            $servicesText = $booking->services->pluck('name')->implode(', ');
-
-            $pesanWA = "💈 *GANFALL BARBERSHOP TEST* 💈\n\n".
-                       'Halo *'.$user->name."*, ini adalah pesan uji coba sistem otomatis web Ganfall.\n\n".
-                       '• Booking ID: #'.$booking->id."\n".
-                       '• Barber: '.$barberName."\n".
-                       '• Layanan: '.$servicesText."\n".
-                       "• Status Transaksi: PAID / CONFIRMED (Bypass Localhost)\n\n".
-                       'Jika pesan ini masuk, tandanya integrasi Fonnte Anda sudah 100% SUKSES! 🚀';
-
-            app(WhatsAppService::class)->sendMessage($rawPhone, $pesanWA);
-        }
-
-        $formattedTarget = app(WhatsAppService::class)->formatNumber($rawPhone);
-
-        return 'Bypass Berhasil! Target WA Terformat: '.$formattedTarget.". Silakan cek WhatsApp Anda atau buka file 'storage/logs/laravel.log' untuk melihat balasan dari Fonnte.";
-    }
-
-    return 'Booking ID #'.$id.' tidak ditemukan.';
 });
 
 /*

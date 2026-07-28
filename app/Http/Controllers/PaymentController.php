@@ -26,9 +26,9 @@ class PaymentController extends Controller
 
         // Initialize DOKU configuration Setup
         $setup = new Setup;
-        $setup->setClientId(env('DOKU_CLIENT_ID', ''));
-        $setup->setSecretKey(env('DOKU_SECRET_KEY', ''));
-        $setup->setEnvironment(env('DOKU_ENV', 'SANDBOX'));
+        $setup->setClientId(config('services.doku.client_id', ''));
+        $setup->setSecretKey(config('services.doku.secret_key', ''));
+        $setup->setEnvironment(config('services.doku.env', 'SANDBOX'));
 
         // Map payload to DOKU Request Body structure
         $payload = [

@@ -29,13 +29,10 @@ class VisitorListWidget extends BaseWidget
                 $startDate = $this->filters['startDate'] ?? null;
                 $endDate = $this->filters['endDate'] ?? null;
 
-                // Mengelompokkan berdasarkan IP dan mengambil data terbaru + total kliknya
                 return WebVisitor::query()
-                    ->selectRaw('MAX(id) as id, ip_address, MAX(user_agent) as user_agent, COUNT(*) as total_hits, MAX(created_at) as created_at')
                     ->when($startDate, fn ($q) => $q->where('visited_date', '>=', $startDate))
                     ->when($endDate, fn ($q) => $q->where('visited_date', '<=', $endDate))
-                    ->groupBy('ip_address')
-                    ->orderBy('created_at', 'desc');
+                    ->orderByDesc('updated_at');
             })
             ->columns([
                 Tables\Columns\TextColumn::make('ip_address')
@@ -59,16 +56,16 @@ class VisitorListWidget extends BaseWidget
                     ->badge()
                     ->color('gray'),
 
-                Tables\Columns\TextColumn::make('total_hits')
-                    ->label('Total Masuk Web')
+                Tables\Columns\TextColumn::make('hits')
+                    ->label('Total Hits (Per Hari)')
                     ->badge()
                     ->color('success')
                     ->alignCenter(),
 
-                Tables\Columns\TextColumn::make('created_at')
-                    ->label('Kunjungan Terakhir')
-                    ->dateTime('H:i')
-                    ->description(fn ($record) => $record->created_at->diffForHumans())
+                Tables\Columns\TextColumn::make('updated_at')
+                    ->label('Aktivitas Terakhir')
+                    ->dateTime('d M Y, H:i')
+                    ->description(fn ($record) => $record->updated_at->diffForHumans())
                     ->alignEnd(),
             ])
             ->filters([
@@ -81,7 +78,7 @@ class VisitorListWidget extends BaseWidget
                     ->query(function (Builder $query, array $data): Builder {
                         return $query->when(
                             $data['visited_date'],
-                            fn (Builder $query, $date): Builder => $query->where('visited_date', $date),
+                            fn (Builder $query, $date): Builder => $query->where('web_visitors.visited_date', $date),
                         );
                     }),
             ])

@@ -104,19 +104,19 @@ new class extends Component {
                                     ? '*Bayar di Kasir* (Tunai/QRIS)' 
                                     : '*' . ($booking->payment_method ?: 'Online Payment') . '*';
                                 
-                                $waMessage = "💈 *GANFALL BARBERSHOP* 💈\n\n" .
-                                             "Halo Ganfall, saya telah melakukan booking via web. Berikut detail booking nya \n\n" .
-                                             "*Detail Jadwal:*\n" .
-                                             "Kode Booking: #" . $booking->id . "\n" .
-                                             "💇 Layanan: " . $servicesText . "\n" .
-                                             "💈 Barberman: " . $barberName . "\n" .
-                                             "📅 Tanggal: *" . $dateFormatted . "*\n" .
-                                             "⏰ Jam Kedatangan: *" . $timeFormatted . "* WIB\n" .
-                                             "💵 Total Biaya: Rp " . number_format($booking->total_price, 0, ',', '.') . "\n\n" .
-                                             " 💳Metode Pembayaran: " . $paymentMethodText . ".\n" .
-                                             "Harap datang tepat waktu. Level Up Your Look! 💈";
+                                $waMessage = "*GANFALL BARBERSHOP*\n\n" .
+                                             "Halo Ganfall, saya telah melakukan reservasi via web. \n\n" .
+                                             "*Detail Reservasi:*\n" .
+                                             "No Reservasi: GNFL0298 - " . $booking->id . "\n" .
+                                             "Pelanggan: *" . Auth::user()->name . "*\n" .
+                                             "Layanan: " . $servicesText . "\n" .
+                                             "Barberman: " . $barberName . "\n" .
+                                             "Tanggal: *" . $dateFormatted . "*\n" .
+                                             "Jam: *" . $timeFormatted . "* WIB\n" .
+                                             "Total Biaya: Rp " . number_format($booking->total_price, 0, ',', '.') . "\n\n" .
+                                             "Metode Pembayaran: " . $paymentMethodText . ".";
                                              
-                                $waUrl = "https://wa.me/62881037319923?text=" . rawurlencode($waMessage);
+                                $waUrl = "https://wa.me/6285725272740?text=" . rawurlencode($waMessage);
                             @endphp
                             
                             <a href="{{ $waUrl }}" target="_blank" 
@@ -159,7 +159,7 @@ new class extends Component {
                                 @else
                                     <div class="bg-emerald-950/40 border border-emerald-500/30 rounded-lg p-2 mt-2">
                                         <p class="text-[11px] text-emerald-400 font-medium flex items-center gap-1.5">
-                                            <span>✓</span> Ulasan berhasil diterbitkan! Terima kasih banyak, Al.
+                                            <span>✓</span> Ulasan berhasil diterbitkan! Terima kasih banyak.
                                         </p>
                                     </div>
                                 @endif

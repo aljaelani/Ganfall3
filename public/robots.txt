@@ -2,4 +2,4 @@ User-agent: *
 Disallow: /admin/
 Disallow: /force-paid/
 
-Sitemap: http://ganfall.id.test/sitemap.xml
+Sitemap: https://ganfall.id/sitemap.xml

@@ -35,7 +35,7 @@ class WhatsAppService
             return false;
         }
 
-        $token = config('services.fonnte.token');
+        $token = config('services.watbiz.token');
 
         // Jika token kosong, lakukan fallback ke logging
         if (empty($token)) {
@@ -46,23 +46,28 @@ class WhatsAppService
 
         try {
             $response = Http::withHeaders([
-                'Authorization' => $token,
-            ])->asForm()->post('https://api.fonnte.com/send', [
-                'target' => $target,
-                'message' => $message,
+                'Api-key' => $token,
+                'Accept' => 'application/json',
+            ])->timeout(15)->post('https://app.watbiz.com/api/whatsapp/send', [
+                'contact' => [
+                    [
+                        'number' => $target,
+                        'message' => $message,
+                    ],
+                ],
             ]);
 
             if ($response->successful()) {
-                Log::info("WhatsApp Service (Fonnte): Berhasil mengirim ke {$target}. Response: ".$response->body());
+                Log::info("WhatsApp Service (WatBiz): Berhasil mengirim ke {$target}. Response: ".$response->body());
 
                 return true;
             }
 
-            Log::error("WhatsApp Service (Fonnte): Gagal mengirim ke {$target}. Response Code: {$response->status()}, Body: ".$response->body());
+            Log::error("WhatsApp Service (WatBiz): Gagal mengirim ke {$target}. Response Code: {$response->status()}, Body: ".$response->body());
 
             return false;
         } catch (\Exception $e) {
-            Log::error("WhatsApp Service (Fonnte): Exception saat mengirim ke {$target}. Error: ".$e->getMessage());
+            Log::error("WhatsApp Service (WatBiz): Exception saat mengirim ke {$target}. Error: ".$e->getMessage());
 
             return false;
         }

@@ -10,5 +10,6 @@ class WebVisitor extends Model
         'ip_address',
         'user_agent',
         'visited_date',
+        'hits',
     ];
 }

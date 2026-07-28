@@ -17,11 +17,17 @@ class TrackVisitors
     public function handle(Request $request, Closure $next): Response
     {
         if (! $request->expectsJson() && ! $request->routeIs('filament.*')) {
-            WebVisitor::create([
-                'ip_address' => $request->ip(),
-                'user_agent' => $request->userAgent(),
-                'visited_date' => now()->toDateString(), // format: Y-Y-M-D
-            ]);
+            $ip = $request->ip();
+            $userAgent = $request->userAgent();
+            $date = now()->toDateString();
+
+            // Lakukan dispatch ke Queue agar tidak memblokir respon frontend (Asynchronous Tracking)
+            dispatch(function () use ($ip, $userAgent, $date) {
+                WebVisitor::updateOrCreate(
+                    ['ip_address' => $ip, 'visited_date' => $date],
+                    ['user_agent' => $userAgent]
+                )->increment('hits');
+            });
         }
 
         return $next($request);

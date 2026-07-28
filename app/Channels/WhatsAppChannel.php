@@ -23,9 +23,6 @@ class WhatsAppChannel
         // Cek custom route method
         if (method_exists($notifiable, 'routeNotificationForWhatsApp')) {
             $to = $notifiable->routeNotificationForWhatsApp($notification);
-        } elseif (method_exists($notifiable, 'routeNotificationForFonnte')) {
-            // Fallback untuk kompabilitas dengan method route Fonnte yang sudah ada
-            $to = $notifiable->routeNotificationForFonnte($notification);
         } else {
             // Default fallback ke kolom di user
             $to = $notifiable->phone ?? $notifiable->phone_number;
@@ -35,14 +32,12 @@ class WhatsAppChannel
             return;
         }
 
-        // Dapatkan pesan dari method toWhatsApp atau fallback toFonnte
+        // Dapatkan pesan dari method toWhatsApp
         $message = '';
         if (method_exists($notification, 'toWhatsApp')) {
             $message = $notification->toWhatsApp($notifiable);
-        } elseif (method_exists($notification, 'toFonnte')) {
-            $message = $notification->toFonnte($notifiable);
         } else {
-            Log::error('Method toWhatsApp or toFonnte does not exist on notification class: '.get_class($notification));
+            Log::error('Method toWhatsApp does not exist on notification class: '.get_class($notification));
 
             return;
         }

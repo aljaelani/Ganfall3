@@ -36,11 +36,22 @@ return [
     ],
 
     'whatsapp' => [
-        'admin_number' => env('WHATSAPP_ADMIN_NUMBER', '08133257628'),
+        'admin_number' => env('WHATSAPP_ADMIN_NUMBER', '089672960233'),
     ],
 
-    'fonnte' => [
-        'token' => env('FONNTE_API_TOKEN', 'RxuhKWosjBHb5iPWUvo8'),
+    'watbiz' => [
+        'token' => env('WATBIZ_API_TOKEN'),
+    ],
+
+    'doku' => [
+        'client_id' => env('DOKU_CLIENT_ID'),
+        'secret_key' => env('DOKU_SECRET_KEY'),
+        'env' => env('DOKU_ENV', 'SANDBOX'),
+    ],
+
+    'midtrans' => [
+        'server_key' => env('MIDTRANS_SERVER_KEY'),
+        'is_production' => env('MIDTRANS_IS_PRODUCTION', false),
     ],
 
 ];

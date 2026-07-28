@@ -51,17 +51,17 @@ with(function() {
 });
 
 // 3. NAVIGATION LOGIC
-$nextToBarber = function() {
-    if (empty($this->selectedServices)) {
-        session()->flash('error', 'Silakan pilih minimal satu layanan terlebih dahulu!');
+$nextToService = function() {
+    if (!$this->selectedBarber) {
+        session()->flash('error', 'Silakan pilih Barber andalan kamu terlebih dahulu!');
         return;
     }
     $this->currentStep = 2;
 };
 
 $nextToTime = function() {
-    if (!$this->selectedBarber) {
-        session()->flash('error', 'Silakan pilih Barber andalan kamu terlebih dahulu!');
+    if (empty($this->selectedServices)) {
+        session()->flash('error', 'Silakan pilih minimal satu layanan terlebih dahulu!');
         return;
     }
     $this->currentStep = 3;
@@ -75,8 +75,8 @@ $nextToPayment = function() {
     $this->currentStep = 4;
 };
 
-$backToServices = function() { $this->currentStep = 1; };
-$backToBarber = function() { $this->currentStep = 2; };
+$backToBarber = function() { $this->currentStep = 1; };
+$backToService = function() { $this->currentStep = 2; };
 $backToTime = function() { $this->currentStep = 3; };
 
 // 4. SUBMIT INTEGRATION (CASH & MIDTRANS WITH WHATSAPP)
@@ -193,8 +193,7 @@ $submitBooking = function() {
 
         if ($this->paymentMethod !== 'cash') {
             $rawPhone = auth()->user()->phone ?? auth()->user()->phone_number ?? ''; 
-            $whatsAppService = app(\App\Services\WhatsAppService::class);
-            $whatsAppService->sendMessage($rawPhone, $messageText);
+            \App\Jobs\SendWhatsAppNotification::dispatch($rawPhone, $messageText);
         }
 
     }
@@ -232,7 +231,7 @@ $submitBooking = function() {
             </div>
             
             <div class="flex items-center justify-between relative z-10">
-                @foreach(['Layanan', 'Barber', 'Waktu', 'Bayar'] as $index => $stepName)
+                @foreach(['Barber', 'Layanan', 'Waktu', 'Bayar'] as $index => $stepName)
                     @php $stepNum = $index + 1; @endphp
                     <div class="flex flex-col items-center">
                         <button class="w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm transition-all duration-300 border-2 
@@ -253,70 +252,10 @@ $submitBooking = function() {
             </div>
         </div>
 
-        {{-- ==================== STEP 1: PILIH LAYANAN ==================== --}}
+        {{-- ==================== STEP 1: PILIH BARBER ==================== --}}
         @if($currentStep == 1)
             <div class="text-center space-y-3 mb-10">
                 <span class="text-xs font-bold tracking-widest text-[#FF5A09] uppercase bg-[#FF5A09]/10 px-3 py-1 rounded-full">Step 01</span>
-                <h1 class="text-3xl md:text-5xl font-black tracking-tight bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent">CHOOSE <span class="text-[#FF5A09]">SERVICE</span></h1>
-                <p class="text-slate-400 text-sm md:text-base max-w-md mx-auto">Pilihan treatment terbaik dari kami.</p>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 max-w-6xl mx-auto px-4">
-                @foreach($services as $service)
-                    <label class="relative flex flex-col justify-between p-3.5 rounded-lg bg-[#1C2541] border transition duration-150 ease-in-out cursor-pointer hover:border-[#FF5A09]/50 select-none
-                        {{ in_array($service->id, $selectedServices ?? []) ? 'border-[#FF5A09] ring-1 ring-[#FF5A09]/30' : 'border-slate-700/70' }}">
-                        
-                        <input type="checkbox" wire:model.live="selectedServices" value="{{ $service->id }}" class="sr-only">
-
-                        <div>
-                            <div class="flex justify-between items-start gap-2">
-                                <h3 class="font-bold text-white text-sm tracking-wide capitalize line-clamp-1">
-                                    {{ $service->name }}
-                                </h3>
-                                
-                                <div class="flex-shrink-0 w-4 h-4 rounded border flex items-center justify-center transition
-                                    {{ in_array($service->id, $selectedServices ?? []) ? 'bg-[#FF5A09] border-[#FF5A09]' : 'border-slate-500' }}">
-                                    @if(in_array($service->id, $selectedServices ?? []))
-                                        <svg class="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="4">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
-                                        </svg>
-                                    @endif
-                                </div>
-                            </div>
-
-                            <div class="mt-1 flex items-center gap-1 text-[11px] text-slate-400 font-medium">
-                                <svg class="w-3 h-3 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                                </svg>
-                                {{ $service->duration }} Menit
-                            </div>
-
-                            <p class="mt-2 text-[11px] text-slate-400/80 line-clamp-2 leading-relaxed min-h-[32px]">
-                                {{ $service->description ?? 'Perawatan rambut premium pilihan.' }}
-                            </p>
-                        </div>
-
-                        <div class="mt-3 pt-2 border-t border-slate-700/40 flex items-center justify-between">
-                            <span class="text-[10px] text-slate-500 uppercase font-bold tracking-wider">Harga</span>
-                            <span class="text-sm font-extrabold text-[#FF5A09]">
-                                Rp {{ number_format($service->price, 0, ',', '.') }}
-                            </span>
-                        </div>
-                    </label>
-                @endforeach
-            </div>
-
-            <div class="mt-10 flex justify-end">
-                <button wire:click="nextToBarber" class="group bg-[#FF5A09] hover:bg-[#e04f08] text-white font-bold px-8 py-4 rounded-xl shadow-lg shadow-[#FF5A09]/20 transition-all duration-300 flex items-center gap-2 text-sm md:text-base tracking-wide">
-                    Pilih Barber  <span class="group-hover:translate-x-1 transition-transform">➔</span>
-                </button>
-            </div>
-        @endif
-
-        {{-- ==================== STEP 2: PILIH BARBER ==================== --}}
-        @if($currentStep == 2)
-            <div class="text-center space-y-3 mb-10">
-                <span class="text-xs font-bold tracking-widest text-[#FF5A09] uppercase bg-[#FF5A09]/10 px-3 py-1 rounded-full">Step 02</span>
                 <h1 class="text-3xl md:text-5xl font-black tracking-tight bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent">CHOOSE <span class="text-[#FF5A09]">BARBERMAN</span></h1>
                 <p class="text-slate-400 text-sm md:text-base max-w-md mx-auto">Pilih barberman profesional yang siap mengubah penampilanmu.</p>
             </div>
@@ -386,8 +325,68 @@ $submitBooking = function() {
                 @endforelse
             </div>
 
+            <div class="mt-10 flex justify-end">
+                <button wire:click="nextToService" class="group bg-[#FF5A09] hover:bg-[#e04f08] text-white font-bold px-8 py-4 rounded-xl shadow-lg shadow-[#FF5A09]/20 transition-all duration-300 flex items-center gap-2 text-sm md:text-base tracking-wide">
+                    Pilih Layanan <span class="group-hover:translate-x-1 transition-transform">➔</span>
+                </button>
+            </div>
+        @endif
+
+        {{-- ==================== STEP 2: PILIH LAYANAN ==================== --}}
+        @if($currentStep == 2)
+            <div class="text-center space-y-3 mb-10">
+                <span class="text-xs font-bold tracking-widest text-[#FF5A09] uppercase bg-[#FF5A09]/10 px-3 py-1 rounded-full">Step 02</span>
+                <h1 class="text-3xl md:text-5xl font-black tracking-tight bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent">CHOOSE <span class="text-[#FF5A09]">SERVICE</span></h1>
+                <p class="text-slate-400 text-sm md:text-base max-w-md mx-auto">Pilihan treatment terbaik dari kami.</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 max-w-6xl mx-auto px-4">
+                @foreach($services as $service)
+                    <label class="relative flex flex-col justify-between p-3.5 rounded-lg bg-[#1C2541] border transition duration-150 ease-in-out cursor-pointer hover:border-[#FF5A09]/50 select-none
+                        {{ in_array($service->id, $selectedServices ?? []) ? 'border-[#FF5A09] ring-1 ring-[#FF5A09]/30' : 'border-slate-700/70' }}">
+                        
+                        <input type="checkbox" wire:model.live="selectedServices" value="{{ $service->id }}" class="sr-only">
+
+                        <div>
+                            <div class="flex justify-between items-start gap-2">
+                                <h3 class="font-bold text-white text-sm tracking-wide capitalize line-clamp-1">
+                                    {{ $service->name }}
+                                </h3>
+                                
+                                <div class="flex-shrink-0 w-4 h-4 rounded border flex items-center justify-center transition
+                                    {{ in_array($service->id, $selectedServices ?? []) ? 'bg-[#FF5A09] border-[#FF5A09]' : 'border-slate-500' }}">
+                                    @if(in_array($service->id, $selectedServices ?? []))
+                                        <svg class="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="4">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
+                                        </svg>
+                                    @endif
+                                </div>
+                            </div>
+
+                            <div class="mt-1 flex items-center gap-1 text-[11px] text-slate-400 font-medium">
+                                <svg class="w-3 h-3 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                                {{ $service->duration }} Menit
+                            </div>
+
+                            <p class="mt-2 text-[11px] text-slate-400/80 line-clamp-2 leading-relaxed min-h-[32px]">
+                                {{ $service->description ?? 'Perawatan rambut premium pilihan.' }}
+                            </p>
+                        </div>
+
+                        <div class="mt-3 pt-2 border-t border-slate-700/40 flex items-center justify-between">
+                            <span class="text-[10px] text-slate-500 uppercase font-bold tracking-wider">Harga</span>
+                            <span class="text-sm font-extrabold text-[#FF5A09]">
+                                Rp {{ number_format($service->price, 0, ',', '.') }}
+                            </span>
+                        </div>
+                    </label>
+                @endforeach
+            </div>
+
             <div class="mt-10 flex justify-between items-center gap-4">
-                <button wire:click="backToServices" class="border border-slate-800 bg-slate-900/20 text-slate-400 hover:text-white hover:bg-slate-800/50 font-semibold px-6 py-4 rounded-xl transition-all text-sm">
+                <button wire:click="backToBarber" class="border border-slate-800 bg-slate-900/20 text-slate-400 hover:text-white hover:bg-slate-800/50 font-semibold px-6 py-4 rounded-xl transition-all text-sm">
                     ← Kembali
                 </button>
                 <button wire:click="nextToTime" class="group bg-[#FF5A09] hover:bg-[#e04f08] text-white font-bold px-8 py-4 rounded-xl shadow-lg shadow-[#FF5A09]/20 transition-all duration-300 flex items-center gap-2 text-sm md:text-base tracking-wide">
@@ -408,7 +407,7 @@ $submitBooking = function() {
                 <div class="bg-slate-900/40 backdrop-blur-md border border-slate-800/80 rounded-2xl p-5 space-y-4">
                     <label class="block text-xs font-bold uppercase tracking-widest text-slate-400 text-left">Pilih Tanggal</label>
                     <div class="relative">
-                        <input type="date" min="{{ date('Y-m-d') }}" wire:model.live="selectedDate" class="w-full bg-slate-900 border border-slate-700/60 text-white rounded-xl px-4 py-3.5 focus:outline-none focus:border-[#FF5A09] focus:ring-1 focus:ring-[#FF5A09]/30 text-sm font-semibold tracking-wide cursor-pointer appearance-none">
+                        <input type="date" min="{{ date('Y-m-d') }}" wire:model.live="selectedDate" class="w-full bg-slate-900 border border-slate-700/60 text-white rounded-xl px-4 py-3.5 focus:outline-none focus:border-[#FF5A09] focus:ring-1 focus:ring-[#FF5A09]/30 text-sm font-semibold tracking-wide cursor-pointer appearance-none" style="color-scheme: dark;">
                     </div>
                 </div>
 
@@ -458,7 +457,7 @@ $submitBooking = function() {
             </div>
 
             <div class="mt-10 flex justify-between items-center gap-4">
-                <button wire:click="backToBarber" class="border border-slate-800 bg-slate-900/20 text-slate-400 hover:text-white hover:bg-slate-800/50 font-semibold px-6 py-4 rounded-xl transition-all text-sm">
+                <button wire:click="backToService" class="border border-slate-800 bg-slate-900/20 text-slate-400 hover:text-white hover:bg-slate-800/50 font-semibold px-6 py-4 rounded-xl transition-all text-sm">
                     ← Kembali
                 </button>
                 <button wire:click="nextToPayment" class="group bg-[#FF5A09] hover:bg-[#e04f08] text-white font-bold px-8 py-4 rounded-xl shadow-lg shadow-[#FF5A09]/20 transition-all duration-300 flex items-center gap-2 text-sm md:text-base tracking-wide">
@@ -569,7 +568,7 @@ $submitBooking = function() {
                         <span wire:loading.remove class="flex items-center gap-2">
                             {{ $paymentMethod === 'cash' ? 'Konfirmasi Booking' : 'Konfirmasi Bayar' }}
                         </span>
-                        <span wire:loading class="flex items-center gap-2">
+                        <span wire:loading.flex class="flex items-center justify-center gap-2">
                             <svg class="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
                             Memproses...
                         </span>
