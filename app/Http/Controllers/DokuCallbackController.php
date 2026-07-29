@@ -118,6 +118,24 @@ class DokuCallbackController extends Controller
 
                     SendWhatsAppNotification::dispatch($rawPhone, $pesanWA);
                 }
+
+                // Kirim Notifikasi ke Admin via Filament
+                try {
+                    $admins = \App\Models\User::where('role', 'admin')->get();
+                    if ($admins->isNotEmpty()) {
+                        $timeFormatted = $booking->start_time ? date('H:i', strtotime($booking->start_time)) : '';
+                        $customerName = $user ? $user->name : 'Pelanggan';
+                        \Filament\Notifications\Notification::make()
+                            ->title('Pembayaran DOKU Berhasil')
+                            ->body("Pelanggan **{$customerName}** telah membayar lunas untuk jadwal pukul {$timeFormatted}.")
+                            ->icon('heroicon-o-check-circle')
+                            ->iconColor('success')
+                            ->color('success')
+                            ->sendToDatabase($admins);
+                    }
+                } catch (\Exception $e) {
+                    Log::error('Filament notification failed (DOKU): ' . $e->getMessage());
+                }
             }
         } elseif (strtoupper((string) $status) === 'FAILED') {
             $booking->update([
